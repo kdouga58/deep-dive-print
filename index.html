@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Scripture Deep Dive</title>
+<style>
+  :root { --ink: #171815; --soft: #585955; --line: #d9dad5; --accent: #0B6B4B; --ground: #EEEFEA; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.55 Georgia, "Times New Roman", serif; }
+  .sheet { max-width: 760px; margin: 0 auto; background: #fff; padding: 28px 26px 40px; min-height: 100vh; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+  button { font: 600 15px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; border: 0; border-radius: 999px; padding: 13px 18px; cursor: pointer; }
+  .primary { background: var(--accent); color: #fff; }
+  .secondary { background: #fff; color: var(--accent); border: 1px solid #9c9d99; }
+  .kicker { font: 15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--soft); margin: 0; }
+  h1 { font: 700 32px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 4px 0 2px; }
+  .date { font: 14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--soft); margin: 0 0 18px; }
+  h2 { font: 700 15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; margin: 24px 0 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .verse { font-size: 19px; font-style: italic; margin: 0; }
+  p { margin: 0 0 8px; }
+  ul { margin: 0; padding-left: 20px; }
+  li { margin-bottom: 8px; }
+  a { color: var(--accent); }
+  .ref { font-weight: 700; }
+  .note { color: var(--soft); font-size: 15px; }
+  .foot { margin-top: 30px; font: 13px system-ui, sans-serif; color: var(--soft); }
+  @media print {
+    body { background: #fff; font-size: 12pt; }
+    .sheet { padding: 0; max-width: none; min-height: 0; }
+    .bar, .noprint { display: none !important; }
+    h1 { font-size: 22pt; }
+    h2 { break-after: avoid; }
+    a { color: var(--ink); }
+    a[data-url]::after { content: " (" attr(data-url) ")"; font-size: 9pt; color: #555; word-break: break-all; }
+  }
+</style>
+</head>
+<body>
+<main class="sheet" id="page"></main>
+<script>
+"use strict";
+// The deep dive travels in the part of the address after "#", which the browser never sends to any server.
+const SAMPLE = { v: 1, ref: "Joshua 9:7", ver: "KJV", text: "And the men of Israel said unto the Hivites, Peradventure ye dwell among us; and how shall we make a league with you?", at: Date.now(),
+  parts: [["Exegesis", "SAMPLE PAGE: this shows how a saved deep dive will look. Israel's leaders suspect the visitors may be local, yet they make the covenant without asking the Lord (9:14)."],
+    ["Notable in the text", "The visitors are introduced as the people of Gibeon (9:3), but the narrator calls them Hivites in 9:7, quietly telling the reader they belong to the nations Israel was forbidden to covenant with (Deut 7:1-2). The Greek Septuagint reads Horite here instead."],
+    ["Names and places", "Gibeon (Givon) means hill or hilly place; Hivite (Chivvi) may mean villagers or tent dwellers."],
+    ["Takeaway", "Ask the Lord before you commit, even when the evidence looks convincing."]],
+  related: [["Deuteronomy 7:2", "The command not to make treaties with the nations"], ["Joshua 11:19", "Gibeon, the only city that made peace"]],
+  words: [["H2340", "Chivvi", "Hivite, perhaps villagers"], ["H1391", "Givon", "Gibeon, hill city"]], wiki: "Gibeonites" };
+
+const page = document.getElementById("page");
+const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); for (const c of kids) if (c != null) n.append(c); return n; };
+const link = (text, url) => el("a", { href: url, "data-url": url, target: "_blank", rel: "noopener" }, text);
+const blb = id => "https://www.blueletterbible.org/lexicon/" + id.toLowerCase() + (id[0] === "G" ? "/kjv/tr/0-1/" : "/kjv/wlc/0-1/");
+const hub = id => "https://biblehub.com/" + (id[0] === "G" ? "greek/" : "hebrew/") + Number(id.slice(1)) + ".htm";
+const wiki = t => "https://en.wikipedia.org/w/index.php?search=" + encodeURIComponent(t);
+const str = (x, max) => String(x ?? "").slice(0, max);
+
+function read() {
+  const h = location.hash;
+  if (h === "#sample") return SAMPLE;
+  const i = h.indexOf("d=");
+  if (i < 0) return null;
+  try { const o = JSON.parse(decodeURIComponent(h.slice(i + 2))); return o && typeof o === "object" ? o : null; } catch (e) { return undefined; }
+}
+
+function emptyPage(broken) {
+  page.append(el("p", { class: "kicker" }, "Scripture deep dive"), el("h1", {}, broken ? "This link was cut short" : "No deep dive here yet"),
+    el("p", {}, broken ? "Open the deep dive in your widget again and tap Save or print once more." : "Open a deep dive in your Home screen widget, scroll to Keep a copy, and tap Save or print. It opens here, ready to save as a PDF or print."),
+    el("p", {}, link("See a sample page", "#sample")));
+}
+
+function render(d) {
+  const ref = str(d.ref, 80), ver = str(d.ver, 12) || "NLT";
+  document.title = "Deep dive - " + ref;
+  const when = Number(d.at) ? new Date(Number(d.at)).toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" }) : "";
+  const fileName = ("Deep dive " + ref + " " + (Number(d.at) ? new Date(Number(d.at)).toISOString().slice(0, 10) : "")).replace(/[^\w\- ]+/g, " ").replace(/\s+/g, " ").trim();
+  const printBtn = el("button", { class: "primary", type: "button" }, "Save as PDF or print");
+  printBtn.onclick = () => { document.title = fileName; window.print(); };
+  const saveBtn = el("button", { class: "secondary", type: "button" }, "Download a copy");
+  saveBtn.onclick = () => {   // a page that holds the deep dive itself, to keep in Dropbox or a folder
+    const copy = document.documentElement.cloneNode(true);
+    copy.querySelectorAll("script, .bar").forEach(n => n.remove());
+    const html = "<!DOCTYPE html>\n" + copy.outerHTML;
+    const a = el("a", { href: URL.createObjectURL(new Blob([html], { type: "text/html" })), download: fileName + ".html" });
+    document.body.append(a); a.click(); a.remove();
+  };
+  page.append(el("div", { class: "bar" }, printBtn, saveBtn));
+  page.append(el("p", { class: "kicker" }, "Scripture deep dive"), el("h1", {}, ref), el("p", { class: "date" }, when));
+  if (d.text) page.append(el("h2", {}, "Text (" + ver + ")"), el("p", { class: "verse" }, str(d.text, 1200)));
+  for (const p of Array.isArray(d.parts) ? d.parts : []) if (Array.isArray(p) && p[1]) page.append(el("h2", {}, str(p[0], 60)), ...str(p[1], 5000).split(/\n+/).map(t => el("p", {}, t)));
+  const rel = (Array.isArray(d.related) ? d.related : []).filter(r => Array.isArray(r) && r[0]);
+  if (rel.length) page.append(el("h2", {}, "Related verses"), el("ul", {}, ...rel.map(r => el("li", {}, el("span", { class: "ref" }, str(r[0], 60)), r[1] ? " - " + str(r[1], 200) : ""))));
+  const words = (Array.isArray(d.words) ? d.words : []).filter(w => Array.isArray(w) && /^[GH]\d{1,4}$/i.test(String(w[0]).trim())).map(w => [String(w[0]).trim().toUpperCase(), str(w[1], 60), str(w[2], 200)]);
+  if (words.length || d.wiki) {
+    const items = words.map(w => el("li", {}, el("span", { class: "ref" }, w[0] + (w[1] ? " " + w[1] : "")), w[2] ? " - " + w[2] : "", el("br"), link("Blue Letter Bible", blb(w[0])), " | ", link("Bible Hub", hub(w[0]))));
+    if (d.wiki) items.push(el("li", {}, el("span", { class: "ref" }, str(d.wiki, 60)), " - ", link("Wikipedia, etymology and background", wiki(str(d.wiki, 60)))));
+    page.append(el("h2", {}, "Lexicons and sources"), el("ul", {}, ...items));
+  }
+  page.append(el("p", { class: "foot" }, "From the Scripture Deep Dive widget. Check key points against the lexicons above."));
+}
+
+const data = read();
+if (data && (data.ref || data.parts)) render(data); else emptyPage(data === undefined);
+</script>
+</body>
+</html>
